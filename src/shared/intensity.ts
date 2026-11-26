@@ -4,7 +4,7 @@
 // and shared verbatim by the background (to compute) and the popup (to label).
 
 import { SCORING } from "./scoring-config";
-import type { FingerprintEvidence, IntensityResult, TabSignals } from "./types";
+import type { FingerprintEvidence, IntensityResult, TabSignals, TrackerCategory } from "./types";
 
 /** Saturating curve: 0 at x=0, ->1 as x->inf, ~0.63 at x=k. */
 export function sat(x: number, k: number): number {
@@ -50,6 +50,16 @@ export function topOrganizations(signals: TabSignals, limit: number): string[] {
     .sort((a, b) => b[1] - a[1])
     .slice(0, limit)
     .map(([org]) => org);
+}
+
+/** Every category each organisation's tracker domains were seen under. */
+function organizationCategories(signals: TabSignals): Record<string, TrackerCategory[]> {
+  const out: Record<string, TrackerCategory[]> = {};
+  for (const hit of Object.values(signals.trackerDomains)) {
+    const cats = (out[hit.organization] ??= []);
+    if (!cats.includes(hit.category)) cats.push(hit.category);
+  }
+  return out;
 }
 
 /** Sum of per-organisation category weights => "effective organisation count". */
@@ -101,6 +111,7 @@ export function computeIntensity(signals: TabSignals): IntensityResult {
     band: bandFor(intensity),
     dominantOrganization: dominantOrganization(signals),
     topOrganizations: topOrganizations(signals, 5),
+    organizationCategories: organizationCategories(signals),
     components,
     counts: {
       organizations: Object.keys(signals.organizations).length,

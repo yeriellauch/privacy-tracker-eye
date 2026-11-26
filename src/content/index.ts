@@ -9,6 +9,8 @@
 //   4. Watch the form fields the participant fills in, send the eye over to
 //      read along, and report the *kind* of each disclosure to the background.
 //   5. Send in the data miners, who carry what is typed out of the window.
+//   6. Print the data receipt: what was handed over on this site, to whom.
+//   7. Tape off sensitive fields before anything is typed into them.
 
 import { SCORING } from "../shared/scoring-config";
 import {
@@ -19,12 +21,18 @@ import {
 import { EyeOverlay } from "./eye/overlay";
 import { FieldWatcher } from "./field-watcher";
 import { MinerCrew } from "./miners/miners";
+import { DataReceipt } from "./receipt/receipt";
+import { CautionTape } from "./caution-tape/caution-tape";
 
 const overlay = new EyeOverlay();
 const miners = new MinerCrew();
+const receipt = new DataReceipt();
+const tape = new CautionTape();
+tape.install();
 // The eye's flight and the miners are separate study conditions on one watcher.
 let flightOn = true;
 let minersOn = false;
+let receiptOn = false;
 
 // --- 1. Inject the page-world fingerprint probe -----------------------------
 // The Chrome build declares the probe in its manifest as a MAIN-world content
@@ -61,6 +69,7 @@ const watcher = new FieldWatcher({
   },
   onDisclosure: (kind, label, chars, sensitivity) => {
     // Kind, label and length only — the typed value stays in this page.
+    if (receiptOn) receipt.add(kind, label, chars);
     void browser.runtime
       .sendMessage({ type: "disclosure-report", kind, label, chars, sensitivity } satisfies Message)
       .catch(() => {});
@@ -98,7 +107,28 @@ browser.runtime.onMessage.addListener((message: Message) => {
   const forced = config.skin === "google" ? "Google" : config.skin === "amazon" ? "Amazon" : null;
   miners.setOrganizations(employers.length > 0 ? employers : forced ? [forced] : []);
 
-  watcher.setEnabled(tracked && (flightOn || minersOn));
+  // Receipt and caution tape work for whoever tracks this page, independent of
+  // the eye — so all four cues can be compared on the same page.
+  const organizations = [
+    ...employers,
+    ...Object.keys(message.result.organizationCategories)
+      .filter((org) => !employers.includes(org))
+      .sort(),
+  ];
+  receiptOn = config.receipt;
+  receipt.setContext({ organizations, categories: message.result.organizationCategories });
+  receipt.setEnabled(receiptOn);
+  tape.setContext({
+    tracked: value >= SCORING.bands.low,
+    organizations,
+    total: message.result.counts.organizations,
+  });
+  tape.setEnabled(config.cautionTape);
+
+  // The watcher reports what is filled in; the receipt needs that too.
+  watcher.setEnabled(
+    (tracked && (flightOn || minersOn)) || (value >= SCORING.bands.low && receiptOn),
+  );
 });
 
 // Feed cursor movement to the eye (throttled to animation cadence by the eye).

@@ -125,6 +125,12 @@ export interface IntensityResult {
   dominantOrganization: string | null;
   /** The heaviest few organisations, heaviest first — who the data miners work for. */
   topOrganizations: string[];
+  /**
+   * Every organisation seen on this page with all the categories its tracker
+   * domains were observed under — what the data receipt uses to say what each
+   * company does (Google can be advertising *and* analytics on one page).
+   */
+  organizationCategories: Record<string, TrackerCategory[]>;
   /** Per-signal sub-scores in [0, 1], for transparency / the popup / logs. */
   components: {
     organizations: number;
@@ -173,6 +179,18 @@ export interface Config {
    */
   miners: boolean;
   /**
+   * Data receipt: a till receipt in the bottom-left corner prints one line per
+   * field filled in on this site — what was given, which tracker companies were
+   * on the page at the time, and what such companies typically use it for.
+   */
+  receipt: boolean;
+  /**
+   * Caution tape: before the participant types into a sensitive field on a
+   * tracked page, tape is stretched across it with a tag saying who is on the
+   * page and one concrete thing they can do instead.
+   */
+  cautionTape: boolean;
+  /**
    * Research override. When non-null, the eye ignores measured intensity and
    * uses this fixed value in [0, 1] — used to script experimental conditions.
    */
@@ -188,6 +206,8 @@ export const DEFAULT_CONFIG: Config = {
   skin: "neutral",
   inspection: true,
   miners: true,
+  receipt: true,
+  cautionTape: true,
   intensityOverride: null,
   logging: false,
 };

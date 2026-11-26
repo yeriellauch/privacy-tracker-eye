@@ -42,6 +42,47 @@ read, stored or transmitted** — only measured.
 
 ---
 
+## Assignment 3 — two new cues: Data receipt & Caution tape
+
+Two new ideas, built next to the eye and the miners. Each lives in its own
+folder, has its own switch in the panel, and works on the same page as
+everything else, so all four cues can be compared side by side.
+
+| | **Data receipt** 🧾 | **Caution tape** 🚧 |
+|---|---|---|
+| Problem it answers | *"I see that I am watched, but not who gets which of my data, or what for."* | *"After I have noticed the tracking, nothing tells me what I could do about it — and by then I have already typed."* |
+| What it does | A till receipt in the bottom-left corner prints one line per field you fill in on a tracked page: the item (e.g. *E-mail address, 23 ch*) and the tracking companies on the page at that moment. Below, it groups those companies by what such companies typically do (*advertising: build an ad profile of you…*). Total: **price 0.00, paid with your data.** It keeps adding up across the pages of one site, so a four-step sign-up ends with one long bill. Fold it (▾) or tear it off (✂, deletes it). | When you click into a sensitive field (e-mail, phone, birthday, address, linked account, card or ID number) on a tracked page, yellow tape is stretched across it with a tag: how many tracking companies the page has contacted, one concrete thing you can do (alias e-mail, leave the birthday empty, …), and whether the field is actually required. **Skip this field** jumps to the next field, **Type anyway** (or just typing) rips the tape. Tick boxes like *Connect your account* get the tape right after ticking, with an **Untick it** button. Each kind of field is taped at most once per page. |
+| When | afterwards, as a running summary | before you type |
+| Honest? | Items come from the extension's own field detection (kind, label, character count — never the text). Companies are the tracker organisations actually observed. Purposes are generic per tracker category and are labelled *typically*. | Companies and counts are the ones actually observed on the page; "not required" is read from the field's `required` / `aria-required` attributes. The tips are our own general advice. No tape on pages where no tracker company was seen. |
+| Private? | Kept per site in the extension's own `storage.local` (labels, kinds, counts only), expires after 2 h, deleted on tear-off. Nothing is sent anywhere. | Reads only a field's type, label and attributes, never its value. Stores nothing. |
+
+**Turn them on:** build and load the extension as usual (below), open the panel
+with the 👁 toolbar icon and use the switches **Data receipt** and **Caution
+tape** (both on by default). Then sign up at Nimbus Market (`npm run study` →
+<http://localhost:8137/signup.html>).
+
+**Files added**
+
+* `src/content/receipt/receipt.ts` — the receipt (Shadow-DOM overlay, storage, rendering)
+* `src/content/receipt/purposes.ts` — plain-language purpose per tracker category, item names
+* `src/content/caution-tape/caution-tape.ts` — the tape and its tag (Shadow-DOM overlay, focus/tick handling)
+* `src/content/caution-tape/advice.ts` — the "what you can do" tip per kind of field
+
+**Files changed (only where needed)**
+
+* `src/content/index.ts` — creates both features and feeds them the page's tracking result and the field reports
+* `src/popup/popup.html`, `src/popup/popup.ts` — the two switches
+* `src/shared/types.ts` — config flags `receipt` and `cautionTape`; `IntensityResult.organizationCategories`
+* `src/shared/intensity.ts` — fills `organizationCategories` (every category each company's tracker domains were seen under)
+
+**Known limits:** the receipt cannot show what a company really does with an
+entry, only what companies of that category typically do. The tape needs the
+page to be tracked *before* you click into a field (on Nimbus Market that is
+within about a second of loading). Tested in Chrome; the Firefox build compiles
+from the same source.
+
+---
+
 ## Table of contents
 
 1. [Deliverable 1 — Which extension to fork (recommendation)](#1--recommendation-which-open-source-base-to-use)

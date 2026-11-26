@@ -93,6 +93,8 @@ function renderConfig(config: Config): void {
   ($("skin") as HTMLSelectElement).value = config.skin;
   ($("inspection") as HTMLInputElement).checked = config.inspection;
   ($("miners") as HTMLInputElement).checked = config.miners;
+  ($("receipt") as HTMLInputElement).checked = config.receipt;
+  ($("cautionTape") as HTMLInputElement).checked = config.cautionTape;
   ($("logging") as HTMLInputElement).checked = config.logging;
 
   const overrideOn = $("overrideOn") as HTMLInputElement;
@@ -140,6 +142,12 @@ function wire(): void {
   );
   $("miners").addEventListener("change", (e) =>
     void patchConfig({ miners: (e.target as HTMLInputElement).checked }),
+  );
+  $("receipt").addEventListener("change", (e) =>
+    void patchConfig({ receipt: (e.target as HTMLInputElement).checked }),
+  );
+  $("cautionTape").addEventListener("change", (e) =>
+    void patchConfig({ cautionTape: (e.target as HTMLInputElement).checked }),
   );
   $("logging").addEventListener("change", (e) =>
     void patchConfig({ logging: (e.target as HTMLInputElement).checked }),
